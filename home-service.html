@@ -1174,14 +1174,22 @@ a.deposit-more:hover{color:var(--olive)}
     if(j.pay&&j.pay.bank) box.innerHTML+='<div class="hs-pay" style="cursor:default">🏦 轉帳：'+j.pay.bank+'</div>';
     if(!box.innerHTML)    box.innerHTML='<div class="hs-pay" style="cursor:default">請透過 LINE 向 Elsa 索取付款方式</div>';
 
+    var HSCL_ON=true, HSCL_LIFF='2009635359-H86aA5LL';   /* HSCL v1.0 秒級停用：HSCL_ON=false → 全部走原流程 */
     /* HSCP v1.0（移植 v2.5/v2.6）：後端回傳 hsc2.t（64 位 hex）才顯示；憑證只在記憶體，按鈕時寫 sessionStorage 後同分頁前往 home-confirm.html */
     var hb=document.getElementById('fHsc2'), hbt=document.getElementById('fHsc2Btn');
     var hsc2t=(j.hsc2 && /^[0-9a-f]{64}$/.test(String(j.hsc2.t||''))) ? String(j.hsc2.t) : '';
     if(hb && hbt && hsc2t){
       hb.style.display='block';
       hbt.onclick=function(){
-        try{ sessionStorage.setItem('uni_hsc2_bind', JSON.stringify({ o:String(j.bookingId), t:hsc2t, ts:Date.now() })); }catch(_){ }
+        var tk=hsc2t, oid=String(j.bookingId);
         hsc2t=''; hb.style.display='none';
+        /* HSCL v1.0：手機且不在 LINE 內建瀏覽器 → 經 LIFF 進 LINE App 完成綁定（免帳密、不跨瀏覽器遺失暫存，D-135）；其餘維持原流程 */
+        var ua=navigator.userAgent||'';
+        if(HSCL_ON && /iPhone|iPad|iPod|Android/i.test(ua) && !/ Line\//i.test(ua) && /^HS\d{15}$/.test(oid)){
+          location.href='https://liff.line.me/'+HSCL_LIFF+'#t='+tk+'&o='+oid;
+          return;
+        }
+        try{ sessionStorage.setItem('uni_hsc2_bind', JSON.stringify({ o:oid, t:tk, ts:Date.now() })); }catch(_){ }
         location.href='home-confirm.html';
       };
     } else if(hb){ hb.style.display='none'; }
