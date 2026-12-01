@@ -603,6 +603,11 @@ a.deposit-more:hover{color:var(--olive)}
       <div class="hs-done-icon">✅</div>
       <h3 class="hs-done-h">預約已送出</h3>
       <p class="sans hs-done-sub" id="hsDoneSub"></p>
+      <!-- HSCP v1.0：到府確認提醒 LINE 連結鈕（自 home-service-v2.html v2.6 移植，文案照 Elsa 2026-11-23 定稿逐字） -->
+      <div id="fHsc2" style="display:none;margin:12px 0 14px;text-align:center">
+        <button type="button" id="fHsc2Btn" style="width:100%;padding:13px;border:0;border-radius:10px;background:#06C755;color:#fff;font-size:16px;font-weight:700;cursor:pointer">用 LINE 接收到府確認</button>
+        <div style="font-size:13.5px;color:#6b6255;line-height:1.7;margin-top:8px">完成 LINE 連結後，UNI 會於服務前一天晚上傳送到府確認提醒，服務當天約 1 小時前也會再提醒一次。若未收到提醒，原預約仍然有效。</div>
+      </div>
       <div class="hs-deposit">
         <div class="hs-dep-title">💰 請完成 300 元訂金</div>
         <div class="hs-dep-body">
@@ -1168,6 +1173,18 @@ a.deposit-more:hover{color:var(--olive)}
     if(j.pay&&j.pay.ipass)box.innerHTML+='<a class="hs-pay" target="_blank" rel="noopener" href="'+j.pay.ipass+'">💳 iPASS Money →</a>';
     if(j.pay&&j.pay.bank) box.innerHTML+='<div class="hs-pay" style="cursor:default">🏦 轉帳：'+j.pay.bank+'</div>';
     if(!box.innerHTML)    box.innerHTML='<div class="hs-pay" style="cursor:default">請透過 LINE 向 Elsa 索取付款方式</div>';
+
+    /* HSCP v1.0（移植 v2.5/v2.6）：後端回傳 hsc2.t（64 位 hex）才顯示；憑證只在記憶體，按鈕時寫 sessionStorage 後同分頁前往 home-confirm.html */
+    var hb=document.getElementById('fHsc2'), hbt=document.getElementById('fHsc2Btn');
+    var hsc2t=(j.hsc2 && /^[0-9a-f]{64}$/.test(String(j.hsc2.t||''))) ? String(j.hsc2.t) : '';
+    if(hb && hbt && hsc2t){
+      hb.style.display='block';
+      hbt.onclick=function(){
+        try{ sessionStorage.setItem('uni_hsc2_bind', JSON.stringify({ o:String(j.bookingId), t:hsc2t, ts:Date.now() })); }catch(_){ }
+        hsc2t=''; hb.style.display='none';
+        location.href='home-confirm.html';
+      };
+    } else if(hb){ hb.style.display='none'; }
 
     done.style.display='block';
     done.scrollIntoView({behavior:'smooth',block:'start'});
