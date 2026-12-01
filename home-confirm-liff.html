@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>UNI 到府服務確認</title>
+<!--
+  home-confirm-liff.html ｜ HSCL v1.0（2026-12-01）LIFF 轉接頁
+  用途：讓手機客人在「LINE App 內建瀏覽器」完成綁定，免輸入 LINE 帳密、不跨瀏覽器遺失暫存（D-135）
+  流程：完成頁（手機）→ https://liff.line.me/2009635359-H86aA5LL#t=<憑證>&o=<單號>
+        → LINE App 開啟本頁 → liff.init() 還原網址片段 → 驗證格式 → 立即從網址移除
+        → 同一個內建瀏覽器轉到既有 home-confirm.html#t=&o=（既有「Elsa 重發連結」入口，原流程不改）
+  本頁不呼叫後端、不讀寫任何儲存區、不取得 LINE 身分；身分驗證仍由 home-confirm.html 既有流程負責
+  🔴 回滾：完成頁改回 HSCP v1.0（直接前往 home-confirm.html）；本頁可保留或刪除
+-->
+<style>
+body{margin:0;font-family:"PingFang TC","Noto Sans TC",sans-serif;background:#f6f2ea;color:#2d2a24;font-size:17px;line-height:1.75}
+.wrap{max-width:520px;margin:0 auto;padding:28px 18px 60px;text-align:center}
+.brand{font-size:14px;letter-spacing:3px;color:#6b6255;margin-bottom:6px}
+.card{background:#fff;border:1px solid #d8cfc2;border-radius:14px;padding:22px 18px;margin-top:14px}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid #ccc;border-top-color:#8a5a2b;border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">UNI 到府美學</div>
+  <div class="card" id="card"><span class="spin"></span>處理中…</div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var LIFF_ID='2009635359-H86aA5LL';
+  var NEXT='home-confirm.html';
+  var TXT_BAD='這個連結無法使用，請直接 LINE 聯繫 Elsa。';
+  var card=document.getElementById('card');
+  var done=false;
+  function wipe(){ try{ history.replaceState(null,'',location.origin+location.pathname); }catch(_){} }   /* 任何結束路徑都從網址移除憑證 */
+  function msg(t){ if(done) return; done=true; wipe(); card.textContent=t; }
+  function go(){
+    if(done) return;
+    var hp=new URLSearchParams((location.hash||'').slice(1));
+    var t=hp.get('t')||'', o=hp.get('o')||'';
+    wipe();                                                                          /* 立即從網址移除憑證 */
+    if(!/^[0-9a-f]{64}$/.test(t) || !/^HS\d{15}$/.test(o)){ msg(TXT_BAD); return; }
+    done=true;
+    location.replace(NEXT+'#t='+t+'&o='+o);                                         /* 同一內建瀏覽器，沿用既有重發連結入口 */
+  }
+  /* GPT S2：先啟動 15 秒逾時，再動態載入 SDK；逾時後任何晚到結果都不轉址（done 旗標） */
+  setTimeout(function(){ msg(TXT_BAD); }, 15000);                                    /* GPT S1：逾時文案與規格統一 */
+  var sc=document.createElement('script');
+  sc.src='https://static.line-scdn.net/liff/edge/2/sdk.js'; sc.charset='utf-8';
+  sc.onerror=function(){ msg(TXT_BAD); };
+  sc.onload=function(){
+    if(done) return;
+    try{
+      if(!window.liff){ msg(TXT_BAD); return; }
+      liff.init({ liffId: LIFF_ID }).then(go).catch(function(){ msg(TXT_BAD); });   /* 必須 init 完成後才讀網址片段 */
+    }catch(_){ msg(TXT_BAD); }
+  };
+  document.head.appendChild(sc);
+})();
+</script>
+</body>
+</html>
