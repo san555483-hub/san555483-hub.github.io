@@ -606,6 +606,7 @@ a.deposit-more:hover{color:var(--olive)}
       <!-- HSCP v1.0：到府確認提醒 LINE 連結鈕（自 home-service-v2.html v2.6 移植，文案照 Elsa 2026-11-23 定稿逐字） -->
       <div id="fHsc2" style="display:none;margin:12px 0 14px;text-align:center">
         <button type="button" id="fHsc2Btn" style="width:100%;padding:13px;border:0;border-radius:10px;background:#06C755;color:#fff;font-size:16px;font-weight:700;cursor:pointer">用 LINE 接收到府確認</button>
+        <a id="fHsc2Link" href="#" rel="noreferrer" style="display:none;box-sizing:border-box;width:100%;padding:13px;border-radius:10px;background:#06C755;color:#fff;font-size:16px;font-weight:700;text-decoration:none;text-align:center">用 LINE 接收到府確認</a>
         <div style="font-size:13.5px;color:#6b6255;line-height:1.7;margin-top:8px">完成 LINE 連結後，UNI 會於服務前一天晚上傳送到府確認提醒，服務當天約 1 小時前也會再提醒一次。若未收到提醒，原預約仍然有效。</div>
       </div>
       <div class="hs-deposit">
@@ -1180,18 +1181,21 @@ a.deposit-more:hover{color:var(--olive)}
     var hsc2t=(j.hsc2 && /^[0-9a-f]{64}$/.test(String(j.hsc2.t||''))) ? String(j.hsc2.t) : '';
     if(hb && hbt && hsc2t){
       hb.style.display='block';
-      hbt.onclick=function(){
-        var tk=hsc2t, oid=String(j.bookingId);
-        hsc2t=''; hb.style.display='none';
-        /* HSCL v1.0：手機且不在 LINE 內建瀏覽器 → 經 LIFF 進 LINE App 完成綁定（免帳密、不跨瀏覽器遺失暫存，D-135）；其餘維持原流程 */
-        var ua=navigator.userAgent||'';
-        if(HSCL_ON && /iPhone|iPad|iPod|Android/i.test(ua) && !/ Line\//i.test(ua) && /^HS\d{15}$/.test(oid)){
-          location.href='https://liff.line.me/'+HSCL_LIFF+'#t='+tk+'&o='+oid;
-          return;
-        }
-        try{ sessionStorage.setItem('uni_hsc2_bind', JSON.stringify({ o:oid, t:tk, ts:Date.now() })); }catch(_){ }
-        location.href='home-confirm.html';
-      };
+      var oid0=String(j.bookingId), ua0=navigator.userAgent||'';
+      /* HSCL v1.0.2：手機且不在 LINE 內建瀏覽器 → 以「真正的連結」讓客人親手點（iOS 只有使用者點擊連結才會由通用連結開啟 LINE App；程式轉址會留在 Safari 網頁登入，2026-12-01 實機） */
+      var hl=document.getElementById('fHsc2Link');
+      if(HSCL_ON && hl && /iPhone|iPad|iPod|Android/i.test(ua0) && !/ Line\//i.test(ua0) && /^HS\d{15}$/.test(oid0)){
+        hl.href='https://liff.line.me/'+HSCL_LIFF+'#t='+hsc2t+'&o='+oid0;
+        hl.style.display='block'; hbt.style.display='none';
+        hl.onclick=function(){ hsc2t=''; setTimeout(function(){ hb.style.display='none'; hl.href='#'; }, 1500); };   /* 不阻止預設行為：由瀏覽器處理連結 */
+      } else {
+        hbt.onclick=function(){
+          var tk=hsc2t;
+          hsc2t=''; hb.style.display='none';
+          try{ sessionStorage.setItem('uni_hsc2_bind', JSON.stringify({ o:oid0, t:tk, ts:Date.now() })); }catch(_){ }
+          location.href='home-confirm.html';
+        };
+      }
     } else if(hb){ hb.style.display='none'; }
 
     done.style.display='block';
