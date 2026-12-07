@@ -668,6 +668,22 @@ textarea.form-input { resize: none; height: 80px; line-height: 1.6; }
 <style>
 #uniCloseMask{position:fixed;inset:0;z-index:99999;background:#faf8f5;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;}
 #uniCloseMask.on{display:block;}
+/* BOX FX-1 舊頁模式（回滾：刪除本段 CSS 與 uniCloseViewOld 內 uni-legacy 一行） */
+.uni-legacy-note,.mybk-intro-legacy{display:none}
+body.uni-legacy .uni-legacy-note{display:block;margin:0 0 14px;padding:12px 14px;border-radius:10px;background:#faf6f0;border:1px solid #e8ddcc;color:#5c4a3e;font-size:14px;line-height:1.8;text-align:center}
+body.uni-legacy .mybk-intro-legacy{display:inline}
+body.uni-legacy .mybk-intro-old,
+body.uni-legacy #bkg2-profile,
+body.uni-legacy #marqueeBar,
+body.uni-legacy .progress,
+body.uni-legacy #section1 .section-title,
+body.uni-legacy #section1 .section-desc,
+body.uni-legacy #serviceList,
+body.uni-legacy #section1 .notice-box,
+body.uni-legacy #btn1,
+body.uni-legacy #section2,
+body.uni-legacy #section3,
+body.uni-legacy #section4{display:none !important}
 .uc-wrap{max-width:460px;margin:0 auto;padding:28px 20px 60px;font-family:'Noto Sans TC',sans-serif;color:#2a2420;}
 .uc-head{background:#2a2420;color:#fff;text-align:center;padding:26px 18px 22px;border-radius:14px;}
 .uc-logo{font-family:'Noto Serif TC',serif;font-size:21px;letter-spacing:4px;margin-bottom:6px;}
@@ -698,19 +714,17 @@ textarea.form-input { resize: none; height: 80px; line-height: 1.6; }
       <div class="uc-sub">ONE TO ONE HAIR DESIGN</div>
     </div>
     <div style="text-align:center"><span class="uc-tag">服務升級</span></div>
-    <div class="uc-title">UNI 升級為到府服務<br>從 8/16 起，我到您家</div>
+    <div class="uc-title">UNI 升級為到府服務<br>我到您家</div>
     <div class="uc-lead">
-      從 8/16 起，UNI 不再需要您出門。<br>
+      UNI 不再需要您出門。<br>
       我帶著全套工具到府，為您一對一服務。<br>
-      <b>門市不再開放現場預約</b>，所有服務改由到府進行。<br>
-      <b style="color:#a08660">現在即可預約 8/16 之後的時段。</b>
+      <b>門市不再開放現場預約</b>，所有服務改由到府進行。
     </div>
 
     <div class="uc-card">
       <h4>到府服務資訊</h4>
       <div class="uc-row"><div class="uc-k">服務方式</div><div class="uc-v">到府一對一<br><span style="font-weight:400;font-size:12.5px;color:#8a7d72">門市不再開放現場預約</span></div></div>
-      <div class="uc-row"><div class="uc-k">開始日期</div><div class="uc-v">8/16 起・即日起可預約</div></div>
-      <div class="uc-row"><div class="uc-k">服務時間</div><div class="uc-v">09:00 – 19:30</div></div>
+      <div class="uc-row"><div class="uc-k">服務時間</div><div class="uc-v"><span id="ucHours">10:00–19:30</span></div></div>
       <div class="uc-row"><div class="uc-k">服務項目</div><div class="uc-v"><div class="uc-chips"><span class="uc-chip">✂️ 剪髮服務</span><span class="uc-chip">💇 造型服務</span></div></div></div>
       <div class="uc-row"><div class="uc-k">預約請提供</div><div class="uc-v">人數 ・ 日期 ・ 時間</div></div>
       <div class="uc-row"><div class="uc-k">服務區域</div><div class="uc-v">八德・桃園區・龜山<br><span style="font-weight:400;font-size:12.5px;color:#8a7d72">其他區域可先詢問</span></div></div>
@@ -753,6 +767,8 @@ function uniCloseGo(){
 function uniCloseViewOld(){
   var m = document.getElementById('uniCloseMask');
   if(m) m.classList.remove('on');
+  /* BOX FX-1：舊頁模式＝只保留 LINE 登入與「我的預約／自助取消」（回滾：刪本行） */
+  try{ document.body.classList.add('uni-legacy'); }catch(e){}
   document.documentElement.style.overflow = '';
   document.body.style.overflow = '';
   try{ window.scrollTo(0,0); }catch(e){}
@@ -767,12 +783,24 @@ function uniCloseViewOld(){
   }
   if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', show); } else { show(); }
 
+  /* BOX FX-1：公告服務時間讀「系統設定」home_hours_*（與到府頁同一 API，唯讀）；失敗保留 10:00–19:30 */
+  try{
+    fetch('https://script.google.com/macros/s/AKfycbyG9T1UodoV3Zzag9OtC7SQDTiS3DfsqZFE1i7PrXSGxg_AW5C_GvOcmVgNOvlL3g6WQQ/exec?action=homeBooking&op=hours', { method:'GET', cache:'no-store' })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if(!j || j.ok!==true || j.v!=='hhr1' || (j.state!=='A' && j.state!=='C')) return;
+        var lb = String(j.label||'');
+        if(!/^([01]\d|2[0-3]):(00|30)–([01]\d|2[0-3]):(00|30)$/.test(lb)) return;
+        var el = document.getElementById('ucHours'); if(el) el.textContent = lb;
+      }).catch(function(){});
+  }catch(e){}
+
   /* 第二道防線：即使有人把公告關掉，門市預約仍無法送出 */
   window.addEventListener('load', function(){
     try{
       if(typeof window.submitBooking === 'function'){
         window.submitBooking = function(){
-          alert('門市不再開放現場預約。\n\n8/16 起改為到府服務，現在就可以預約，將為您開啟到府預約頁面 🙏');
+          alert('門市不再開放現場預約。\n\n現在改為到府服務，將為您開啟到府預約頁面 🙏');
           uniCloseGo();
           return false;
         };
@@ -868,6 +896,7 @@ function hsGoHomeService(e){
     <div class="loading-screen"><div class="spinner"></div><div>載入服務資料中...</div></div>
   </div>
   <div class="section" id="section1">
+    <div class="uni-legacy-note">此頁僅供查詢／取消先前已成立的預約。<br>新預約請點上方『預約到府服務』。</div>
     <div class="section-title">選擇服務項目</div>
     <div class="section-desc">可複選多項,選完後點下一步</div>
     <div id="lineLoginArea">
@@ -892,7 +921,7 @@ function hsGoHomeService(e){
         <div class="mybk-head">🗓 我的預約</div>
         <!-- ═══ 2026/06/08 v10：面板說明文字（溫暖尊爵語感）═══
              回滾：刪除這個 .mybk-intro div 即可，其餘功能不受影響 -->
-        <div class="mybk-intro">這裡為您整理了即將到來的預約 ✨ 如需調整，可直接點下方「取消這筆預約」自助處理；若想重新安排，於下方挑選理想時段即可重約 💕</div>
+        <div class="mybk-intro"><span class="mybk-intro-old">這裡為您整理了即將到來的預約 ✨ 如需調整，可直接點下方「取消這筆預約」自助處理；若想重新安排，於下方挑選理想時段即可重約 💕</span><span class="mybk-intro-legacy">這裡為您整理了即將到來的預約 ✨ 如需取消，可直接點下方「取消這筆預約」；想重新安排，請改用到府預約頁 💕</span></div>
         <!-- ═══ 結束 ═══ -->
         <div class="mybk-body" id="myBookingsBody">
           <div class="mybk-loading">載入您的預約中...</div>

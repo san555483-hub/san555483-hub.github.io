@@ -323,7 +323,7 @@ a.foot-link:hover{color:#EDE7D6}
         <div class="ic">✂️</div>
         <div class="name">到府剪髮服務</div>
         <div class="from">999<small> 起</small></div>
-        <div class="desc">提供客製化剪髮建議</div>
+        <div class="desc">提供訂製剪髮建議</div>
       </div>
       <div class="svc-card">
         <div class="ic">🏡</div>
@@ -451,7 +451,7 @@ a.foot-link:hover{color:#EDE7D6}
 
       <div class="fstep" id="s1">
         <div class="flow-h">選日期與時段</div>
-        <div class="flow-p">已為你保留含車程的完整時段，不會與其他家庭重疊。</div>
+        <div class="flow-p">送出後會為你暫時保留含車程的完整時段，不會與其他家庭重疊。</div>
         <div class="fld">
           <label>想預約日期 <span class="req">＊</span></label>
           <input type="date" id="fDate">
@@ -568,7 +568,7 @@ a.foot-link:hover{color:#EDE7D6}
         <div class="flow-p">確認無誤後即可送出，訂金 300 元完成服務後全額折抵。</div>
         <div class="sum" id="fSum"></div>
         <div class="lock">
-          <b>送出後即為您保留時段</b><br>
+          <b>送出後為您暫時保留時段，完成 300 元訂金後，預約才正式成立</b><br>
           到府服務採 300 元訂金預約，完成服務後可全額折抵消費。<br>
           送出後會顯示付款方式，付款截圖傳到 LINE 即完成確認。
         </div>
@@ -583,7 +583,7 @@ a.foot-link:hover{color:#EDE7D6}
     <!-- ══ B4-5 訂金頁（成功後取代表單卡，送出功能永久關閉｜Elsa 定案 2(A)）══ -->
     <div class="hs-done" id="fDone">
       <div class="hs-done-icon">✅</div>
-      <div class="hs-done-h">預約已送出</div>
+      <div class="hs-done-h">預約申請已送出</div>
       <div class="hs-done-sub" id="fDoneSub"></div>
       <div id="fHsc2" style="display:none;margin:12px 0 14px;text-align:center">
         <button type="button" id="fHsc2Btn" style="width:100%;padding:13px;border:0;border-radius:10px;background:#06C755;color:#fff;font-size:16px;font-weight:700;cursor:pointer">用 LINE 接收到府確認</button>
@@ -1253,7 +1253,7 @@ a.foot-link:hover{color:#EDE7D6}
     document.getElementById('fDoneSub').innerHTML=
       '預約編號 <b>'+j.bookingId+'</b><br>'+
       (d.date||'')+'　'+j.slotStart+'–'+j.slotEnd+'<br>'+
-      '<span style="font-size:12.5px">（已為您保留含車程的完整時段）</span>'+
+      '<span style="font-size:12.5px">目前已為您暫時保留時段，完成 300 元訂金後，預約才正式成立。</span>'+
       /* v2.3：洗髮金額一律顯示後端回傳值（不在前台重算） */
       (j.washQuote ? '<br>🚿 到府洗髮：NT$'+Number(j.washQuote.subtotal).toLocaleString()+
         '（訂金 NT$'+j.washQuote.deposit+' 當天折抵，尾款 NT$'+Number(j.washQuote.balance).toLocaleString()+'）' : '');

@@ -28,7 +28,7 @@
   "url":"https://san555483-hub.github.io/home-service.html",
   "priceRange":"$$",
   "makesOffer":[
-    {"@type":"Offer","name":"店內一對一剪髮","priceCurrency":"TWD"},
+    {"@type":"Offer","name":"到府一對一剪髮","priceCurrency":"TWD"},
     {"@type":"Offer","name":"親子到府整理服務","priceCurrency":"TWD"}
   ]
 }
@@ -386,7 +386,7 @@ a.deposit-more:hover{color:var(--olive)}
         <div class="ic">✂️</div>
         <div class="name">到府剪髮服務</div>
         <div class="from">999<small> 起</small></div>
-        <div class="desc">提供客製化剪髮建議</div>
+        <div class="desc">提供訂製剪髮建議</div>
       </div>
       <div class="svc-card">
         <div class="ic">🏡</div>
@@ -601,7 +601,7 @@ a.deposit-more:hover{color:var(--olive)}
     <!-- 成功／訂金畫面 -->
     <div class="hs-card hs-done" id="hsDone" style="display:none">
       <div class="hs-done-icon">✅</div>
-      <h3 class="hs-done-h">預約已送出</h3>
+      <h3 class="hs-done-h">預約申請已送出</h3>
       <p class="sans hs-done-sub" id="hsDoneSub"></p>
       <!-- HSCP v1.0：到府確認提醒 LINE 連結鈕（自 home-service-v2.html v2.6 移植，文案照 Elsa 2026-11-23 定稿逐字） -->
       <div id="fHsc2" style="display:none;margin:12px 0 14px;text-align:center">
@@ -1167,7 +1167,7 @@ a.deposit-more:hover{color:var(--olive)}
     document.getElementById('hsDoneSub').innerHTML =
       '預約編號 <b>'+j.bookingId+'</b><br>'+
       d.date+'　'+j.slotStart+'–'+j.slotEnd+'<br>'+
-      '<span style="font-size:12.5px">（已為您保留含車程的完整時段）</span>';
+      '<span style="font-size:12.5px">目前已為您暫時保留時段，完成 300 元訂金後，預約才正式成立。</span>';
 
     var box=document.getElementById('hsPayBtns'); box.innerHTML='';
     if(j.pay&&j.pay.jko)  box.innerHTML+='<a class="hs-pay" target="_blank" rel="noopener" href="'+j.pay.jko+'">💳 街口支付 →</a>';
