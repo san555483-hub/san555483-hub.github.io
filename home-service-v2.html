@@ -424,7 +424,7 @@ a.foot-link:hover{color:#EDE7D6}
           <div class="info-item"><h3>衛生與消毒怎麼處理？</h3><p class="sans">服務前後雙手酒精消毒、工具定期消毒，兒童專屬圍巾與用品分開使用，不與他人共用。</p></div>
           <div class="info-item"><h3>一次可以幫全家人整理嗎？</h3><p class="sans">可以。爸爸媽媽、孩子、長輩都能在同一個時段一次整理好，省下分別出門的時間。</p></div>
           <div class="info-item"><h3>怎麼預約？需要先付費嗎？</h3><p class="sans">點預約鈕線上選好時段即可，平均 1 分鐘完成；也可以直接用 LINE 詢問，再一起安排適合的時間。到府服務採 300 元訂金預約，完成服務後全額折抵消費。</p></div>
-          <div class="info-item"><h3>家裡需要準備什麼？</h3><p class="sans">不用準備任何專業設備。只需要一張椅子與基本活動空間即可，其餘工具皆由 UNI 準備。</p></div>
+          <div class="info-item"><h3>家裡需要準備什麼？</h3><p class="sans">剪髮、造型服務：不用準備任何專業設備，只需要一張椅子與基本活動空間，其餘工具皆由 UNI 準備。<br><br>到府洗髮服務：需由家中自備洗髮設備，包含適合洗髮的座椅或洗頭台、可正常使用的熱水與排水設施，以及洗髮用品與吹風設備。UNI 提供專業洗髮技術服務，出發前會與您確認現場條件。</p></div>
         </div>
       </details>
 
@@ -687,7 +687,7 @@ a.foot-link:hover{color:#EDE7D6}
   /* ═══ v2.3 到府洗髮・自備設備方案（規格 v1.0）═══
      ⚠️ ID／名稱／單價／版本／上限必須與 m_hs_wash.gs 的 HSW_CFG 完全一致。
         改價時兩邊與 PRICE_VER 一起改，否則後端以 wash_price_ver 拒收（不會默默改價）。 */
-  var HS_WASH_PUBLIC = false;          /* ⛔ Elsa「可以發了」且 HSW_modeOpen 前一刻才改 true */
+  var HS_WASH_PUBLIC = true;           /* 2026-12-07 洗髮開放批 W5：HSW_modeOpen 之後上傳（回滾：改回 false 或上傳 SHA16 9b787c2c 版） */
   var WASH = { id:'HS_WASH_BYO', name:'到府洗髮・自備設備方案', unit:500, ver:'w500-1', max:2, deposit:300 };
   var WASH_PREVIEW = /[?&]wash=preview(&|$)/.test(location.search);
   var WASH_SHOW = HS_WASH_PUBLIC || WASH_PREVIEW;
