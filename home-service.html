@@ -130,6 +130,9 @@ h2{font-size:clamp(23px,6vw,30px);font-weight:700;letter-spacing:1px;line-height
 .svc-disclaimer{font-family:"PingFang TC",sans-serif;text-align:center;font-size:12.5px;
   color:#B8BC93;margin-top:16px;letter-spacing:.3px}
 @media(min-width:520px){.svc-cards{grid-template-columns:repeat(3,1fr)}}
+/* 2026-12-07 服務卡對齊：寬螢幕各卡 圖示／名稱／價格／說明 逐列對齊（回滾：刪本段） */
+@media(min-width:520px){.svc-card{display:grid;grid-row:span 5;grid-template-rows:subgrid;row-gap:0;align-content:start}.svc-card .ic,.svc-card .name{align-self:end}.svc-card .from{margin-top:0;align-self:center}.svc-card .desc,.svc-card .note{align-self:start}}
+.svc-card .from.svc-from-people{font-size:22px;white-space:nowrap}
 
 /* 安心三點 */
 .trust-grid{display:grid;gap:14px;margin-top:4px}
@@ -379,8 +382,8 @@ a.deposit-more:hover{color:var(--olive)}
 <section class="price" id="price">
   <div class="wrap">
     <div class="sec-label">服務與價格</div>
-    <h2 data-uni="price-h2">先看見價值，<br>再了解價格。</h2>
-    <p class="h2-sub sans">以下為服務起價，實際依需求安排</p>
+    <h2 data-uni="price-h2">找到適合您的服務</h2>
+    <p class="h2-sub sans">以下為基本方案,可依需求彈性安排。</p>
     <div class="svc-cards">
       <div class="svc-card">
         <div class="ic">✂️</div>
@@ -655,7 +658,7 @@ a.deposit-more:hover{color:var(--olive)}
 <script>
 (function(){
   // ===== UNI-ALL 預設值（交接包提供）=====
-  var DEFAULTS = {"txt_price-h2":"\n\n找到適合您的服務\n\n以下為基本方案,可依需求彈性安排。","mx_price-h2":3,"sz_price-h2":22,"my_price-h2":-35,"sz_trust-h2":20,"mx_trust-h2":8,"sz_trust-lab":18,"sz_faq-lab":18,"sz_faq-h2":28,"mx_faq-h2":9,"sz_cta-h2":23,"mx_cta-h2":8,"sz_cta-lab":18,"sz_cta-sub":16,"mx_cta-sub":14};
+  var DEFAULTS = {"mx_price-h2":3,"sz_price-h2":22,"my_price-h2":0,"sz_trust-h2":20,"mx_trust-h2":8,"sz_trust-lab":18,"sz_faq-lab":18,"sz_faq-h2":28,"mx_faq-h2":9,"sz_cta-h2":23,"mx_cta-h2":8,"sz_cta-lab":18,"sz_cta-sub":16,"mx_cta-sub":14};
 
   // ===== 滑桿定義：key -> {label, min, max, step, unit, apply} =====
   // sz=字級(px)  mx=水平內距(px)  my=垂直位移(px, marginTop)
