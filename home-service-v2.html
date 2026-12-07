@@ -231,6 +231,8 @@ a.foot-link:hover{color:#EDE7D6}
   background-repeat:no-repeat;background-position:right 12px center}
 .fld textarea{resize:vertical}
 .fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--olive-soft)}
+/* 2026-12-07 洗髮三項確認框顯示修正：.fld input 的 width:100%／appearance:none 讓勾選框看不到打勾；只限 #washBox（回滾：刪本行） */
+#washBox input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;width:20px;height:20px;min-width:20px;flex:0 0 20px;padding:0;border:0;accent-color:#6B6358}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{position:relative;font-family:"PingFang TC",sans-serif;font-size:14px;
