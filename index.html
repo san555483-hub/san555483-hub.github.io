@@ -1049,7 +1049,7 @@ body{ background:linear-gradient(180deg,#faf6f1 0%,#f6efe6 100%); }
 <div class="edit-bar" id="edit-bar" style="display:none">
   <span>✏️ 店家模式：點商品卡片可編輯並儲存到 Sheet</span>
   <div class="edit-bar-actions">
-    <button class="edit-bar-btn" onclick="openModal('sample-edit')">🫧 體驗包</button>
+    <!-- 2026-12-10 D-157：體驗包系列已無前台用途，隱藏後台入口（資料與編輯視窗保留；回滾：還原本行） -->
     <button class="edit-bar-btn" onclick="openModal('gift-edit')">⚙️ 贈品</button>
     <button class="edit-bar-btn" onclick="openModal('discount-edit')">💰 折扣</button>
   </div>
@@ -1089,7 +1089,6 @@ body{ background:linear-gradient(180deg,#faf6f1 0%,#f6efe6 100%); }
           <div class="hv2-carousel-wrap">
             <div class="hv2-carousel" id="hv2-carousel"></div>
           </div>
-          <div class="hv2-meta">桃園市八德區 桃德路115號</div>
         </div>
         <div class="hv2-text">
           <div class="hv2-ornament">U</div>
@@ -1120,8 +1119,8 @@ body{ background:linear-gradient(180deg,#faf6f1 0%,#f6efe6 100%); }
       </div>
       <div class="qa-card" onclick="openModal('visit')">
         <div class="qa-icon">💆</div>
-        <div class="qa-title">預約來店體驗</div>
-        <div class="qa-sub">親身感受再下單</div>
+        <div class="qa-title">預約到府體驗</div>
+        <div class="qa-sub">Elsa 親自為您服務</div>
       </div>
       <div class="qa-card" onclick="showHistory()">
         <div class="qa-icon">📋</div>
@@ -1152,9 +1151,9 @@ body{ background:linear-gradient(180deg,#faf6f1 0%,#f6efe6 100%); }
   <div class="features-section">
     <div class="features-inner">
       <div class="feat-item"><div class="feat-icon">🎁</div><div class="feat-title">購買即回饋購物券</div><div class="feat-text">每筆消費皆可獲得購物券，下次繼續使用</div></div>
-      <div class="feat-item"><div class="feat-icon">💆</div><div class="feat-title">歡迎來店體驗再下單</div><div class="feat-text">親身感受產品效果，試用滿意再購買</div></div>
+      <div class="feat-item"><div class="feat-icon">💆</div><div class="feat-title">到府服務時現場體驗</div><div class="feat-text">親身感受產品效果，試用滿意再購買</div></div>
       <div class="feat-item"><div class="feat-icon">🌿</div><div class="feat-title">職人一對一推薦</div><div class="feat-text">依您的頭皮與髮質，量身推薦最合適的產品</div></div>
-      <div class="feat-item"><div class="feat-icon">📦</div><div class="feat-title">居家沙龍兩相宜</div><div class="feat-text">自備帶回家，或留店施作享優惠價</div></div>
+      <div class="feat-item"><div class="feat-icon">📦</div><div class="feat-title">居家保養與到府服務</div><div class="feat-text">日常居家使用，亦可搭配到府服務享受專業護理</div></div>
     </div>
   </div>
 
@@ -1392,20 +1391,11 @@ body{ background:linear-gradient(180deg,#faf6f1 0%,#f6efe6 100%); }
   <div class="modal">
     <div class="modal-head"><h3>🫧 索取髮品體驗包</h3><button class="modal-close" onclick="closeModal('sample')">✕</button></div>
     <div class="modal-body" id="modal-sample-body">
-      <div class="form-group"><label class="form-label">您的姓名</label><input class="form-input" type="text" placeholder="請輸入姓名"></div>
-      <div class="form-group"><label class="form-label">聯絡電話</label><input class="form-input" type="tel" placeholder="請輸入手機號碼"></div>
-      <div class="form-group">
-        <label class="form-label">想試用的系列</label>
-        <select class="form-select" id="sample-series-select">
-          <option value="">— 請選擇 —</option>
-        </select>
-      </div>
-      <div class="form-group"><label class="form-label">您目前的髮質狀況</label><select class="form-select"><option value="">— 請選擇 —</option><option>頭皮出油 / 頭皮問題</option><option>髮絲乾燥受損</option><option>染燙後需修護</option><option>一般正常髮質</option></select></div>
-      <div class="form-group"><label class="form-label">領取方式</label><select class="form-select"><option>來店領取</option><option>寄送到府（請備註地址）</option></select></div>
-      <div class="form-group"><label class="form-label">備註</label><textarea class="form-textarea" placeholder="地址或其他說明（選填）"></textarea></div>
-      <button class="form-submit" style="width:100%;padding:11px;background:var(--bark);color:#fff;border:none;border-radius:3px;font-family:'Noto Serif TC',serif;font-size:.82rem;cursor:pointer;" onclick="submitForm('sample')">送出申請</button>
+      <!-- 2026-12-10 假送出修正（M1）：改為 LINE 聯繫提示，不收集任何資料 -->
+      <p style="font-size:.82rem;color:var(--ink);font-family:'Noto Sans TC',sans-serif;line-height:1.8;margin-bottom:14px;">歡迎透過 LINE 告訴我們您的姓名、想試用的髮品系列、目前髮質狀況及領取方式。</p>
+      <p style="font-size:.82rem;color:var(--ink);font-family:'Noto Sans TC',sans-serif;line-height:1.8;margin-bottom:14px;">領取方式：到府服務時領取／寄送到府。</p>
+      <a class="form-submit" href="https://lin.ee/28G2WHE" target="_blank" rel="noopener" style="display:block;width:100%;padding:11px;background:#06C755;color:#fff;border:none;border-radius:3px;font-family:'Noto Serif TC',serif;font-size:.82rem;text-align:center;text-decoration:none;box-sizing:border-box;">用 LINE 申請</a>
     </div>
-    <div class="success-msg" id="sample-success"><div class="s-icon">🫧</div><h4>已收到您的申請！</h4><p>我們會為您準備體驗包，並盡快與您確認 🌿</p></div>
   </div>
 </div>
 
@@ -1422,18 +1412,15 @@ body{ background:linear-gradient(180deg,#faf6f1 0%,#f6efe6 100%); }
   </div>
 </div>
 
-<!-- 預約來店 -->
+<!-- 預約到府體驗 -->
 <div class="modal-wrap" id="modal-visit">
   <div class="modal">
-    <div class="modal-head"><h3>💆 預約來店體驗</h3><button class="modal-close" onclick="closeModal('visit')">✕</button></div>
+    <div class="modal-head"><h3>💆 預約到府體驗</h3><button class="modal-close" onclick="closeModal('visit')">✕</button></div>
     <div class="modal-body" id="modal-visit-body">
-      <div class="form-group"><label class="form-label">您的姓名</label><input class="form-input" type="text" placeholder="請輸入姓名"></div>
-      <div class="form-group"><label class="form-label">聯絡電話</label><input class="form-input" type="tel" placeholder="請輸入手機號碼"></div>
-      <div class="form-group"><label class="form-label">希望到訪時間</label><input class="form-input" type="text" placeholder="例：下午 2點後"></div>
-      <div class="form-group"><label class="form-label">想了解的服務</label><textarea class="form-textarea" placeholder="例：頭皮護理、受損修復…"></textarea></div>
-      <button class="form-submit" style="width:100%;padding:11px;background:var(--bark);color:#fff;border:none;border-radius:3px;font-family:'Noto Serif TC',serif;font-size:.82rem;cursor:pointer;" onclick="submitForm('visit')">送出預約</button>
+      <!-- 2026-12-10 假送出修正（M1）：改為 LINE 聯繫提示，不收集任何資料 -->
+      <p style="font-size:.82rem;color:var(--ink);font-family:'Noto Sans TC',sans-serif;line-height:1.8;margin-bottom:14px;">歡迎透過 LINE 與 Elsa 聯繫，提供您的姓名、方便的時間及想了解的髮品或服務，我們將與您確認預約安排。</p>
+      <a class="form-submit" href="https://lin.ee/28G2WHE" target="_blank" rel="noopener" style="display:block;width:100%;padding:11px;background:#06C755;color:#fff;border:none;border-radius:3px;font-family:'Noto Serif TC',serif;font-size:.82rem;text-align:center;text-decoration:none;box-sizing:border-box;">用 LINE 預約</a>
     </div>
-    <div class="success-msg" id="visit-success"><div class="s-icon">💆</div><h4>預約已送出！</h4><p>我們將盡快與您聯繫 🌿</p></div>
   </div>
 </div>
 
@@ -2583,7 +2570,6 @@ function openModal(t){
 }
 function closeModal(t){ document.getElementById(`modal-${t}`).classList.remove('on'); }
 function showToast(msg){ const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200); }
-function submitForm(t){ document.getElementById(`modal-${t}-body`).style.display='none'; document.getElementById(`${t}-success`).style.display='block'; setTimeout(()=>closeModal(t),2600); setTimeout(()=>{document.getElementById(`modal-${t}-body`).style.display='block';document.getElementById(`${t}-success`).style.display='none';},3200); }
 
 // 點 modal 背景關閉
 document.querySelectorAll('.modal-wrap').forEach(w=>w.addEventListener('click',e=>{ if(e.target===w) w.classList.remove('on'); }));
