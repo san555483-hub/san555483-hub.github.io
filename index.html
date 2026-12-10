@@ -867,6 +867,8 @@ body{ background:linear-gradient(180deg,#faf6f1 0%,#f6efe6 100%); }
 </head>
 <body>
 
+<!-- 🔒 D-154 B2：🔵 店家會話鑰共用檔（只對店家級 action 附 ssk；客人端請求不受影響） -->
+<script src="uni-shop-auth.js"></script>
 <!-- Firebase SDK -->
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -889,12 +891,15 @@ body{ background:linear-gradient(180deg,#faf6f1 0%,#f6efe6 100%); }
   const auth = getAuth(app);
   const db   = getFirestore(app);
   const googleProvider = new GoogleAuthProvider();
+  // 🔒 D-154 B2：店家模式換發 🔵 店家會話鑰（pg＝index-owner）；只在店家模式下提供 idToken
+  try{ if(window.UNIShopAuth) UNIShopAuth.init({ pg:'index-owner', getIdToken: async()=> (auth.currentUser && document.body.classList.contains('owner-mode')) ? auth.currentUser.getIdToken() : '' }); }catch(_){}
 
   // ── 店家 Google 登入 ──
   window.ownerGoogleLogin = async () => {
     try {
       const result = await signInWithPopup(auth, googleProvider);
       document.body.classList.add('owner-mode');
+      try{ if(window.UNIShopAuth){ UNIShopAuth.clear(); UNIShopAuth.ready(); } }catch(_){}   // 🔒 D-154 B2
       document.getElementById('edit-bar').style.display = 'flex';
       document.getElementById('owner-info').innerHTML =
         `<span class="owner-badge">✏️ 店家</span>
@@ -910,6 +915,7 @@ body{ background:linear-gradient(180deg,#faf6f1 0%,#f6efe6 100%); }
 
   window.ownerLogout = async () => {
     await signOut(auth);
+    try{ if(window.UNIShopAuth) UNIShopAuth.clear(); }catch(_){}   // 🔒 D-154 B2
     document.body.classList.remove('owner-mode');
     document.getElementById('edit-bar').style.display = 'none';
     document.getElementById('owner-info').innerHTML =
@@ -939,7 +945,8 @@ body{ background:linear-gradient(180deg,#faf6f1 0%,#f6efe6 100%); }
 
   window.lineLogout = async () => {
     await signOut(auth);
-    ['line_uid','line_name','line_pic','line_userId'].forEach(k=>sessionStorage.removeItem(k));
+    ['line_uid','line_name','line_pic','line_userId','line_at'].forEach(k=>sessionStorage.removeItem(k));   // 🔒 D-154 B2：加 line_at
+    if(typeof window.UNI_creditReset==='function') window.UNI_creditReset();   // 🔒 D-154 B2：清購物金查詢結果與已套用折抵
     window._lineUser=null;renderLineBar(null);showToast('已登出 LINE');
   };
 
@@ -949,6 +956,9 @@ body{ background:linear-gradient(180deg,#faf6f1 0%,#f6efe6 100%); }
     if(!code)return;
     if(state!==sessionStorage.getItem('line_state'))return;
     history.replaceState({},'',location.pathname);
+    // 🔒 D-154 B2（T12）：登入新帳號前先清除舊 line_at、購物金查詢結果與已套用折抵
+    sessionStorage.removeItem('line_at');
+    if(typeof window.UNI_creditReset==='function') window.UNI_creditReset();
     showToast('LINE 登入中…');
     try{
       // GAS 換 LINE access token
@@ -966,10 +976,12 @@ body{ background:linear-gradient(180deg,#faf6f1 0%,#f6efe6 100%); }
       sessionStorage.setItem('line_name',profile.displayName);
       sessionStorage.setItem('line_pic',profile.pictureUrl||'');
       sessionStorage.setItem('line_userId',profile.userId);
+      sessionStorage.setItem('line_at',tokenData.access_token);   // 🔒 D-154 B2：購物金查詢與折抵用（伺服器以此驗證 LINE 身分）
       window._lineUser={displayName:profile.displayName,userId:profile.userId,pic:profile.pictureUrl||''};
       maxUnlocked=4;
       renderLineBar({name:profile.displayName,pic:profile.pictureUrl||''});
       showToast('✓ 歡迎！'+profile.displayName);
+      if(typeof window.UNI_afterLineLogin==='function') window.UNI_afterLineLogin();   // 🔒 D-154 B2：還原暫存的結帳內容，必要時原樣重送
       // Firestore 也順便記錄（失敗不影響登入）
       try{
         await setDoc(doc(db,'customers',uid),{displayName:profile.displayName,pictureUrl:profile.pictureUrl||'',lineUserId:profile.userId,updatedAt:new Date().toISOString()},{merge:true});
@@ -2384,71 +2396,98 @@ function renderCheckoutPage(){
 }
 
 // 送出訂單
+// 🔒 D-154 B2（規格 v0.1.9 R10 §七-3）：一律等待伺服器回應才顯示成功；購物金折抵併入下單請求（不再單獨呼叫 deductShopCredit）；
+//   有未結的購物金交易（credit_txn）時，按付款一律先原樣重送該交易。
 async function goToPayment(method){
+  if(UNI_payBusy) return;
+  const pending = UNI_ctxLoad();
+  if(pending){ return UNI_creditRun(pending); }
+
   const phone    = document.getElementById('inp-phone').value.trim();
   const shipping = document.querySelector('input[name="shipping"]:checked');
   if(!phone){ alert('請填寫聯絡電話'); document.getElementById('inp-phone').focus(); return; }
   if(!shipping){ alert('請選擇配送方式'); return; }
 
-  // 黑名單（用 GET 避免 CORS 問題）
+  UNI_payLock(true);
+  let handed = false;
   try{
-    const blRes  = await fetch(GAS_URL+'?action=checkBlacklist&phone='+encodeURIComponent(phone));
-    const blData = await blRes.json();
-    if(blData.blacklisted){ alert('很抱歉，此電話無法完成結帳，請聯繫 Elsa。'); return; }
-  }catch(_){}
-
-  window._currentPayMethod = method;
-  currentOrderNum = generateOrderNum();
-
-  const subtotal   = cart.reduce((s,x)=>s+x.price*x.qty,0);
-  const prodDisc   = cart.reduce((s,x)=>s+calcProdDiscount(x),0);
-  const{matched}   = calcDiscount(subtotal);
-  const orderDisc  = matched?matched.discount:0;
-  const finalTotal = subtotal-prodDisc-orderDisc-shopCreditDeduct-couponDeduct;
-  const itemsText  = cart.map(x=>`${x.name}×${x.qty}`).join('、');
-  const giftVal    = document.getElementById('gift-choice').value;
-
-  // 如果有用折扣碼，先扣券
-  if(couponDeduct > 0 && couponCode){
+    // 黑名單（用 GET 避免 CORS 問題）
     try{
-      const cpParams = new URLSearchParams({action:'useCoupon', code:couponCode, amount:couponDeduct, note:'訂單'+currentOrderNum});
-      await fetch(GAS_URL+'?'+cpParams.toString());
+      const blRes  = await fetch(GAS_URL+'?action=checkBlacklist&phone='+encodeURIComponent(phone));
+      const blData = await blRes.json();
+      if(blData.blacklisted){ alert('很抱歉，此電話無法完成結帳，請聯繫 Elsa。'); return; }
+    }catch(_){}
+
+    window._currentPayMethod = method;
+    currentOrderNum = generateOrderNum();
+
+    const subtotal   = cart.reduce((s,x)=>s+x.price*x.qty,0);
+    const prodDisc   = cart.reduce((s,x)=>s+calcProdDiscount(x),0);
+    const{matched}   = calcDiscount(subtotal);
+    const orderDisc  = matched?matched.discount:0;
+    const finalTotal = subtotal-prodDisc-orderDisc-shopCreditDeduct-couponDeduct;
+    const itemsText  = cart.map(x=>`${x.name}×${x.qty}`).join('、');
+    const giftVal    = document.getElementById('gift-choice').value;
+
+    const noteWithCredit = (document.getElementById('inp-note').value.trim() + (shopCreditDeduct>0?` [購物金折抵$${shopCreditDeduct}]`:'')).trim();
+    // 🦅 Phase 5:結構化購物車(含 product_id),供後端分廠商
+    const cartJson = JSON.stringify(cart.map(x=>({product_id:x.id, product_name:x.name, qty:Number(x.qty)||0, price:Number(x.price)||0})));
+    const params  = submitOrderToSheet(currentOrderNum, finalTotal, itemsText, giftVal, phone, shipping.value, document.getElementById('inp-address').value.trim(), noteWithCredit, method, cartJson);
+    // 折扣碼：訂單確定成立後才扣券（避免訂單未成立卻已用掉券）
+    const display = { items:itemsText, total:finalTotal, gift:giftVal, method, couponCode: couponDeduct>0 ? couponCode : '', couponDeduct: couponDeduct>0 ? couponDeduct : 0 };
+
+    if(shopCreditDeduct > 0 && shopCreditPhone){
+      params.creditAmt   = String(shopCreditDeduct);
+      params.creditPhone = shopCreditPhone;
+      params.cartHash    = await UNI_sha16(cartJson);
+      const t = { ver:1, orderNum:currentOrderNum, cn:UNI_genCn(), params, display,
+                  unc:false, uncAt:0, uncSrv:0, fly:0, gotPartial:false, renewLeft:1, created:Date.now() };
+      if(!UNI_ctxSave(t)){ showToast('瀏覽器無法暫存訂單，請關閉無痕模式後再試'); return; }
+      handed = true; UNI_payLock(false);
+      return UNI_creditRun(t);
+    }
+    handed = true; UNI_payLock(false);
+    return UNI_plainRun(params, display);
+  } finally { if(!handed) UNI_payLock(false); }
+}
+
+// 顯示成功彈窗＋付款跳轉（原流程，改由伺服器確認成立後才呼叫）
+async function UNI_orderSuccess(orderNum, display, params){
+  currentOrderNum = orderNum;
+  if(typeof saveOrderToFirestore==='function') saveOrderToFirestore(orderNum, display.total, display.items, display.gift);
+  // 折扣碼：訂單成立後扣券（只扣一次）
+  if(display.couponDeduct > 0 && display.couponCode){
+    try{
+      const cpParams = new URLSearchParams({action:'useCoupon', code:display.couponCode, amount:display.couponDeduct, note:'訂單'+orderNum});
+      fetch(GAS_URL+'?'+cpParams.toString()).catch(()=>{});
     }catch(_){}
   }
-
-  // 如果有用購物金折抵，先扣款
-  if(shopCreditDeduct > 0 && shopCreditPhone){
-    try{
-      const dcParams = new URLSearchParams({
-        action:'deductShopCredit',
-        phone: shopCreditPhone,
-        name: window._lineUser ? window._lineUser.displayName : '',
-        amount: shopCreditDeduct,
-        note: '購物折抵 訂單'+currentOrderNum
-      });
-      await fetch(GAS_SHOP_URL+'?'+dcParams.toString());
-    }catch(_){}
-  }
-
-  // 寫 GAS + Firestore
-  const noteWithCredit = (document.getElementById('inp-note').value.trim() + (shopCreditDeduct>0?` [購物金折抵$${shopCreditDeduct}]`:'')).trim();
-  // 🦅 Phase 5:結構化購物車(含 product_id),供後端分廠商
-  const cartJson = JSON.stringify(cart.map(x=>({product_id:x.id, product_name:x.name, qty:Number(x.qty)||0, price:Number(x.price)||0})));
-  submitOrderToSheet(currentOrderNum, finalTotal, itemsText, giftVal, phone, shipping.value, document.getElementById('inp-address').value.trim(), noteWithCredit, method, cartJson);
-  if(typeof saveOrderToFirestore==='function') saveOrderToFirestore(currentOrderNum, finalTotal, itemsText, giftVal);
-
-  // 顯示成功彈窗
-  document.getElementById('order-number').textContent = currentOrderNum;
+  UNI_bindAfterOrder(params || {});
+  document.getElementById('order-number').textContent = orderNum;
   document.getElementById('order-modal-items').innerHTML =
-    `<div style="font-size:.76rem;color:var(--mid);font-family:'Noto Sans TC',sans-serif;margin-bottom:8px;line-height:1.6">${itemsText}</div>` +
-    `<div style="font-size:1rem;font-family:'Playfair Display',serif;color:var(--bark)">NT$ ${finalTotal.toLocaleString()}</div>`;
+    `<div style="font-size:.76rem;color:var(--mid);font-family:'Noto Sans TC',sans-serif;margin-bottom:8px;line-height:1.6">${display.items}</div>` +
+    `<div style="font-size:1rem;font-family:'Playfair Display',serif;color:var(--bark)">NT$ ${Number(display.total).toLocaleString()}</div>`;
   document.getElementById('order-modal-wrap').classList.add('on');
 
   // 付款跳轉
-  if(method==='jko') window.open(JKO_PAY_URL,'_blank');
+  const method = display.method;
+  if(method==='jko') UNI_openPay(JKO_PAY_URL);
   else if(method==='ipass'){
-    try{ const r=await fetch(GAS_URL+'?action=getBankInfo');const d=await r.json();window.open(d.ipass||'https://www.ipass.com.tw/','_blank'); }catch(_){ window.open('https://www.ipass.com.tw/','_blank'); }
+    try{ const r=await fetch(GAS_URL+'?action=getBankInfo');const d=await r.json();UNI_openPay(d.ipass||'https://www.ipass.com.tw/'); }catch(_){ UNI_openPay('https://www.ipass.com.tw/'); }
   } else if(method==='transfer'){ showTransferInfo(); }
+}
+// 等待伺服器回應後才開付款頁：手機瀏覽器若擋下新視窗，改在成功彈窗內放一個付款連結（只有被擋時才出現）
+function UNI_openPay(url){
+  let w = null;
+  try{ w = window.open(url,'_blank'); }catch(_){ w = null; }
+  if(w) return;
+  const box = document.getElementById('order-modal-items');
+  if(!box || box.querySelector('a[data-pay-fallback]')) return;
+  const a = document.createElement('a');
+  a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('data-pay-fallback','1');
+  a.textContent = '👉 點此前往付款';
+  a.style.cssText = 'display:block;margin-top:10px;padding:10px;border-radius:6px;background:var(--bark);color:#fff;text-align:center;text-decoration:none;font-family:"Noto Sans TC",sans-serif;font-size:.85rem';
+  box.appendChild(a);
 }
 
 async function showTransferInfo(){
@@ -2458,21 +2497,24 @@ async function showTransferInfo(){
   el.style.display='block';
 }
 
+// 🔒 D-154 B2：只組下單參數（欄位與原本完全相同，另加 v＝新前台標記）；送出改由 UNI_plainRun／UNI_creditRun 等待回應
 function submitOrderToSheet(orderNum,total,items,gift,phone,shipping,address,note,method,cart){
   const lineName  = window._lineUser ? window._lineUser.displayName : (sessionStorage.getItem('line_name')||'未登入');
   const lineUserId= window._lineUser ? window._lineUser.userId : (sessionStorage.getItem('line_userId')||'');
   const lineUid   = lineUserId ? ('line_'+lineUserId) : '';
   const isVoucher = items.includes('服務券')||items.includes('套餐');
   const payStr    = method==='jko'?'街口':method==='ipass'?'iPASS':'轉帳';
-  const params    = new URLSearchParams({action:'saveOrder', cart: cart||'[]', orderNum, time:new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}), items, total, gift:gift||'無', lineName, lineUid, phone, shipping, address, note, payMethod:payStr, isVoucher:String(isVoucher)});
-  fetch(GAS_URL+'?'+params.toString()).catch(()=>{});
+  return {action:'saveOrder', cart: cart||'[]', orderNum, time:new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}), items, total:String(total), gift:gift||'無', lineName, lineUid, phone, shipping, address, note, payMethod:payStr, isVoucher:String(isVoucher), v:UNI_FE_VER};
+}
 
-  // ── 結帳時同步綁定 UID 到主系統顧客表 + 尊爵 Sheet ──
-  if(lineUserId && phone){
+// ── 結帳時同步綁定 UID 到主系統顧客表 + 尊爵 Sheet（原流程，改在訂單成立後送出一次） ──
+function UNI_bindAfterOrder(params){
+  const lineUid = params.lineUid || '', phone = params.phone || '';
+  if(lineUid && phone){
     // 主系統：電話 → 綁定 LINE UID
     const bindParams = new URLSearchParams({
       action: 'bindByPhone',
-      phone, uid: lineUid, displayName: lineName
+      phone, uid: lineUid, displayName: params.lineName || ''
     });
     fetch(GAS_URL+'?'+bindParams.toString()).catch(()=>{});
   }
@@ -2490,6 +2532,183 @@ function closeOrderModal(){
   document.getElementById('transfer-info-block').style.display='none';
   maxUnlocked=1; goStep(1);
   showToast('✓ 感謝您的購買！');
+}
+
+// ══════════════════════════════════════════════
+// 🔒 D-154 B2：購物金交易（credit_txn）與等待回應的下單（規格 v0.1.9 R10 §七-3 ②③④）
+//   credit_txn 存 sessionStorage：orderNum、cn、原始下單參數、顯示內容、
+//   unc／uncAt（曾有結果不明的送出）、uncSrv（不明之後第一個伺服器回應的 ts，作為 7 分鐘的伺服器時間起點）、
+//   fly（送出前先寫入的「在途」標記：頁面重新載入時若仍存在，該次送出一律視為結果不明）。
+//   判斷順序：先看 txn、再看 success；回應沒有 txn（逾時、斷線、無法解析、後端回滾到 52、系統忙碌）一律視為未知、保留。
+// ══════════════════════════════════════════════
+const UNI_FE_VER     = 'b2';
+const UNI_CTX_KEY    = 'credit_txn';
+const UNI_DRAFT_KEY  = 'checkout_draft';
+const UNI_WAIT_MS    = 7 * 60 * 1000;   // Apps Script 單次執行上限 6 分鐘＋1 分鐘緩衝（以伺服器 ts 計算）
+const UNI_TIMEOUT_MS = 90 * 1000;
+const UNI_TXNS       = ['none','mine_partial','mine_complete','resolved','other'];
+let   UNI_payBusy    = false;
+
+function UNI_ctxLoad(){
+  try{ const o = JSON.parse(sessionStorage.getItem(UNI_CTX_KEY) || 'null'); return (o && o.orderNum && o.cn && o.params && o.display) ? o : null; }
+  catch(_){ return null; }
+}
+// 寫入後讀回確認；寫不進去回 false（呼叫端不得送出）
+function UNI_ctxSave(t){
+  try{ const s = JSON.stringify(t); sessionStorage.setItem(UNI_CTX_KEY, s); return sessionStorage.getItem(UNI_CTX_KEY) === s; }
+  catch(_){ return false; }
+}
+function UNI_ctxClear(){ try{ sessionStorage.removeItem(UNI_CTX_KEY); }catch(_){} }
+
+// 頁面載入時：上次送出仍是「在途」→ 結果不明（不知道伺服器是否仍在執行）
+(function UNI_ctxRecover(){
+  const t = UNI_ctxLoad();
+  if(t && t.fly){ t.unc = true; t.uncAt = t.fly; t.uncSrv = 0; t.fly = 0; UNI_ctxSave(t); }
+})();
+
+function UNI_genCn(){
+  const c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', a = new Uint8Array(16);
+  crypto.getRandomValues(a);
+  return Array.from(a, b => c[b % 62]).join('');
+}
+async function UNI_sha16(str){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str)));
+  return Array.from(new Uint8Array(buf), b => ('0'+b.toString(16)).slice(-2)).join('').slice(0,16);
+}
+async function UNI_fetchJson(url, ms){
+  const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ac ? setTimeout(() => ac.abort(), ms) : null;
+  try{ const r = await fetch(url, ac ? { signal: ac.signal } : {}); return JSON.parse(await r.text()); }
+  finally{ if(timer) clearTimeout(timer); }
+}
+function UNI_payLock(on){
+  UNI_payBusy = !!on;
+  document.querySelectorAll('.pay-btn').forEach(b => { b.disabled = !!on; });
+}
+
+// 清除購物金查詢結果與已套用折抵（LINE 登出、登入新帳號、交易確定未成立時）
+function UNI_creditReset(){
+  shopCreditDeduct = 0; shopCreditBalance = 0; shopCreditPhone = '';
+  ['sc-info','sc-deduct-row','sc-applied'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = 'none'; });
+  try{ updateShopCreditDisplay(); }catch(_){}
+}
+window.UNI_creditReset = UNI_creditReset;
+
+// ── 暫存結帳內容 → 重新登入 LINE → 回來還原（resume＝true 時原樣重送 credit_txn） ──
+function UNI_draftSave(resume){
+  const ship = document.querySelector('input[name="shipping"]:checked');
+  const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const d = { cart, phone:v('inp-phone'), note:v('inp-note'), address:v('inp-address'), shipping: ship ? ship.value : '',
+              gift:v('gift-choice'), scPhone:v('sc-query-phone'), resume:!!resume, at:Date.now() };
+  try{ sessionStorage.setItem(UNI_DRAFT_KEY, JSON.stringify(d)); }catch(_){}
+}
+function UNI_creditRelogin(resume){
+  UNI_draftSave(resume);
+  showToast('為保護購物金，請重新登入 LINE');
+  setTimeout(() => { if(typeof window.lineLogin === 'function') window.lineLogin(); }, 900);
+}
+function UNI_afterLineLogin(){
+  let d = null;
+  try{ d = JSON.parse(sessionStorage.getItem(UNI_DRAFT_KEY) || 'null'); }catch(_){}
+  try{ sessionStorage.removeItem(UNI_DRAFT_KEY); }catch(_){}
+  if(d && Array.isArray(d.cart) && d.cart.length){
+    cart = d.cart; updateCart();
+    maxUnlocked = 4; goStep(4);
+    const set = (id, val) => { const el = document.getElementById(id); if(el && val != null) el.value = val; };
+    set('inp-phone', d.phone); set('inp-note', d.note); set('inp-address', d.address); set('sc-query-phone', d.scPhone || d.phone);
+    if(d.shipping){
+      document.querySelectorAll('input[name="shipping"]').forEach(r => {
+        if(r.value === d.shipping){ r.checked = true; r.dispatchEvent(new Event('change', { bubbles:true })); }
+      });
+    }
+    const g = document.getElementById('gift-choice');
+    if(g && d.gift && Array.from(g.options).some(o => o.value === d.gift)) g.value = d.gift;
+  }
+  if(d && d.resume){ const t = UNI_ctxLoad(); if(t) setTimeout(() => UNI_creditRun(t), 400); }
+}
+window.UNI_afterLineLogin = UNI_afterLineLogin;
+
+// ── 購物金訂單：送出、判讀 txn ──
+async function UNI_creditRun(t){
+  if(UNI_payBusy) return;
+  UNI_payLock(true);
+  try{
+    for(;;){
+      // R10 ①：送出「之前」先把在途標記持久化；寫不進去就不送
+      const sentAt = Date.now();
+      t.fly = sentAt;
+      if(!UNI_ctxSave(t)){ showToast('瀏覽器無法暫存訂單，請關閉無痕模式後再試'); return; }
+      const q = Object.assign({}, t.params, { orderNum:t.orderNum, cn:t.cn, lat:sessionStorage.getItem('line_at') || '', v:UNI_FE_VER });
+      let d = null;
+      try{ d = await UNI_fetchJson(GAS_URL+'?'+new URLSearchParams(q).toString(), UNI_TIMEOUT_MS); }catch(_){ d = null; }
+      const txn = (d && typeof d.txn === 'string' && UNI_TXNS.includes(d.txn)) ? d.txn
+                : (d && d.msg === 'blacklisted' && d.success === false) ? 'none' : '';   // 黑名單在任何寫入前就拒絕
+      const ts  = (d && isFinite(Number(d.ts)) && Number(d.ts) > 0) ? Number(d.ts) : 0;
+      t.fly = 0;
+
+      if(!txn){   // 未知結果：保留、不換號；本次送出成為最新的「不明送出」
+        t.unc = true; t.uncAt = sentAt; t.uncSrv = 0;
+        UNI_ctxSave(t);
+        showToast('訂單處理未完成，請稍後再按一次付款');
+        return;
+      }
+      // 明確回應：本請求是在先前不明送出之後才送出的 → 以其伺服器 ts 作為 7 分鐘起點
+      if(t.unc && ts && !t.uncSrv) t.uncSrv = ts;
+
+      if(txn === 'mine_complete'){ UNI_ctxClear(); UNI_orderSuccess(t.orderNum, t.display, t.params); return; }
+      if(txn === 'resolved'){ UNI_ctxClear(); UNI_creditReset(); showToast('此訂單已由 Elsa 處理'); return; }
+      if(txn === 'other'){
+        if(t.gotPartial){ UNI_ctxSave(t); showToast(`訂單處理未完成，請聯繫 Elsa（訂單編號 ${t.orderNum}）`); return; }
+        if(t.renewLeft > 0){   // 此編號確定不屬於本交易 → 換新編號與 cn 重送一次
+          t.renewLeft--; t.orderNum = generateOrderNum(); t.cn = UNI_genCn(); t.params.orderNum = t.orderNum;
+          t.unc = false; t.uncAt = 0; t.uncSrv = 0; currentOrderNum = t.orderNum;
+          continue;
+        }
+        UNI_ctxClear(); showToast('訂單送出失敗，請再試一次'); return;
+      }
+      if(txn === 'mine_partial'){
+        t.gotPartial = true; UNI_ctxSave(t);
+        if(d.code === 'relogin'){ UNI_creditRelogin(true); return; }
+        showToast(`訂單處理未完成，請聯繫 Elsa（訂單編號 ${t.orderNum}）`);
+        return;
+      }
+      // txn === 'none'
+      if(t.gotPartial){ UNI_ctxSave(t); showToast(`訂單處理未完成，請聯繫 Elsa（訂單編號 ${t.orderNum}）`); return; }   // 曾有部分寫入卻變 none：異常，保留
+      if(t.unc){
+        const sure = ts > 0 && t.uncSrv > 0 && (ts - t.uncSrv) >= UNI_WAIT_MS;   // 只用伺服器時間判斷
+        if(!sure){
+          UNI_ctxSave(t);
+          if(d.code === 'relogin'){ UNI_creditRelogin(true); return; }
+          showToast('訂單處理中，請稍候再按一次付款');
+          return;
+        }
+      }
+      // 確定從未寫入 → 解除交易與折抵，留在結帳步驟
+      UNI_ctxClear(); UNI_creditReset();
+      if(d.msg === 'blacklisted'){ alert('很抱歉，此電話無法完成結帳，請聯繫 Elsa。'); return; }
+      if(d.code === 'relogin'){ UNI_creditRelogin(false); return; }
+      showToast(d.msg || '購物金折抵失敗，請重新查詢購物金');
+      return;
+    }
+  } finally { UNI_payLock(false); }
+}
+
+// ── 一般訂單（無購物金）：等待回應；order_taken 換號重送一次；其他失敗或逾時不顯示成功 ──
+async function UNI_plainRun(params, display){
+  if(UNI_payBusy) return;
+  UNI_payLock(true);
+  try{
+    let renew = 1;
+    for(;;){
+      let d = null;
+      try{ d = await UNI_fetchJson(GAS_URL+'?'+new URLSearchParams(params).toString(), UNI_TIMEOUT_MS); }catch(_){ d = null; }
+      if(d && d.success === true){ UNI_orderSuccess(params.orderNum, display, params); return; }
+      if(d && d.code === 'order_taken' && renew > 0){ renew--; params.orderNum = generateOrderNum(); currentOrderNum = params.orderNum; continue; }
+      if(d && d.msg === 'blacklisted'){ alert('很抱歉，此電話無法完成結帳，請聯繫 Elsa。'); return; }
+      showToast('訂單送出失敗，請再試一次');
+      return;
+    }
+  } finally { UNI_payLock(false); }
 }
 
 function generateOrderNum(){
@@ -2821,9 +3040,15 @@ async function queryShopCredit(){
   if(!phone){ showToast('請輸入電話'); return; }
   showToast('查詢中…');
   try{
-    const r = await fetch(GAS_SHOP_URL+'?action=listShopCredits&phone='+encodeURIComponent(phone)+'&t='+Date.now());
+    // 🔒 D-154 B2：帶 LINE access token（lat）；沒有或失效 → 暫存結帳內容、重新登入 LINE
+    const lat = sessionStorage.getItem('line_at') || '';
+    if(!lat){ UNI_creditRelogin(false); return; }
+    const r = await fetch(GAS_SHOP_URL+'?action=listShopCredits&phone='+encodeURIComponent(phone)+'&lat='+encodeURIComponent(lat)+'&t='+Date.now());
     const d = await r.json();
-    if(!d.ok){ showToast('查詢失敗'); return; }
+    if(!d.ok){
+      if(d.code==='relogin'){ UNI_creditRelogin(false); return; }
+      showToast(d.msg || '查詢失敗'); return;
+    }
     const bal = (d.data||[]).reduce((s,row)=>s+Number(row['餘額']||0),0);
     shopCreditBalance = bal;
     shopCreditPhone   = phone;

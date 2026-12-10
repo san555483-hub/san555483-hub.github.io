@@ -532,6 +532,7 @@
     </div>
   </div>
 </header>
+<div style="max-width:1200px;margin:12px auto 0;padding:0 16px"><div id="usa-bar"></div></div><!-- 🔒 D-154 B2：店家登入 -->
 
 <main class="main">
   <!-- 左：編輯區 -->
@@ -568,6 +569,8 @@
   </div>
 </div>
 
+<!-- 🔒 D-154 B2：🔵 店家會話鑰共用檔（只對店家級 action 附 ssk） -->
+<script src="uni-shop-auth.js"></script>
 <script>
 /* ════════════════════════════════════════════════════════════════
    📌 設定區（部署前修改這裡）
@@ -580,6 +583,8 @@ const CONFIG = {
   MAX_PAGES: 10,
   SLOTS_PER_PAGE: 3
 };
+// 🔒 D-154 B2：輪播後台改用店家會話鑰（pg＝carousel）；相容期舊 token 參數照帶；登入後自動重新載入
+if(window.UNIShopAuth){ UNIShopAuth.init({ pg:'carousel', own:true }); UNIShopAuth.mountBar(document.getElementById('usa-bar'), ok=>{ if(ok) loadData(); }); }
 
 /* ════════════════════════════════════════════════════════════════
    📦 狀態管理

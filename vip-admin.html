@@ -297,6 +297,7 @@ tr:hover td{background:var(--cream);}
 
 <!-- ===== 🎫 折扣券 ===== -->
 <div class="section" id="sec-coupon">
+  <div id="usa-bar"></div><!-- 🔒 D-154 B2：折扣券分頁店家登入 -->
   <!-- 📒 類型管理 v2 半鎖 -->
   <div class="card">
     <div class="card-header">
@@ -365,9 +366,13 @@ tr:hover td{background:var(--cream);}
 
 </div>
 
+<!-- 🔒 D-154 B2：🔵 店家會話鑰共用檔（只對店家級 action 附 ssk） -->
+<script src="uni-shop-auth.js"></script>
 <script>
 const GAS_URL='https://script.google.com/macros/s/AKfycbz2xGmguRIOv8bEefyRN7eZOaR2G0H-gQevWXTW42oAg2jqFfHtR_2DAx_dMcFP_11f/exec';
 const GAS_SHOP_URL='https://script.google.com/macros/s/AKfycbwFLBUwkVoxXOccvgUWdsbaMt4TmAorHHIQOEsWlek9rEGi1YzoMnZi2-JnBEOG56xmxw/exec';
+// 🔒 D-154 B2：折扣券分頁的 🔵 呼叫改用店家會話鑰（pg＝vip-admin）；登入後自動重新載入券類型與券列表
+if(window.UNIShopAuth){ UNIShopAuth.init({ pg:'vip-admin', own:true }); UNIShopAuth.mountBar(document.getElementById('usa-bar'), ok=>{ if(ok){ loadCouponTypesVip(); loadCouponsVip(); } }); }
 
 async function callGAS(fn,params={}){const url=GAS_URL+'?fn='+fn+'&params='+encodeURIComponent(JSON.stringify(params))+'&t='+Date.now();const res=await fetch(url,{cache:'no-store'});return res.json();}
 function showMsg(id,msg,type='success'){const el=document.getElementById(id);if(!el)return;el.innerHTML=`<div class="alert alert-${type}">${msg}</div>`;setTimeout(()=>{el.innerHTML='';},4000);}

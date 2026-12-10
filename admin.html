@@ -1919,6 +1919,8 @@ tr:hover td{background:rgba(61,43,31,.03);}
 
 <div class="toast" id="toast"></div>
 
+<!-- 🔒 D-154 B2：🔵 店家會話鑰共用檔（只對店家級 action 附 ssk） -->
+<script src="uni-shop-auth.js"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithPopup, signOut, GoogleAuthProvider } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
@@ -1928,6 +1930,7 @@ const provider=new GoogleAuthProvider();
 window.adminLogin=async()=>{
   try{
     await signInWithPopup(auth,provider);
+    try{ if(window.UNIShopAuth){ UNIShopAuth.clear(); UNIShopAuth.ready(); } }catch(_){}   // 🔒 D-154 B2
     document.getElementById('login-wrap').style.display='none';
     document.getElementById('admin-wrap').style.display='block';
     document.getElementById('header-right').innerHTML='<span class="admin-badge">✏️ 後台已登入</span><button class="logout-btn" onclick="adminLogout()">登出</button>';
@@ -1938,8 +1941,11 @@ window.adminLogin=async()=>{
 };
 // 📡 需求雷達 R2：提供登入憑證給 m_drr_api.gs 伺服器端驗證（回滾：刪本 1 行）
 window.drrIdToken=async()=>(auth.currentUser?await auth.currentUser.getIdToken():'');
+// 🔒 D-154 B2：🔵 購物後台端點改用店家會話鑰（pg＝admin；回滾：刪本 1 行與上方 uni-shop-auth.js）
+try{ if(window.UNIShopAuth) UNIShopAuth.init({ pg:'admin', getIdToken: async()=>(auth.currentUser?await auth.currentUser.getIdToken():'') }); }catch(_){}
 window.adminLogout=async()=>{
   await signOut(auth);
+  try{ if(window.UNIShopAuth) UNIShopAuth.clear(); }catch(_){}   // 🔒 D-154 B2
   document.getElementById('login-wrap').style.display='block';
   document.getElementById('admin-wrap').style.display='none';
   document.getElementById('header-right').innerHTML='<button class="google-login-btn" onclick="adminLogin()" style="padding:7px 14px;font-size:.72rem;"><img src="https://www.google.com/favicon.ico" style="width:12px;height:12px"> 登入後台</button>';
